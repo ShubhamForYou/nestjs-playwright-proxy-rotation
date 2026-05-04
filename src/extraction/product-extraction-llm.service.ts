@@ -172,7 +172,7 @@ Insight generation guidance:
 - keyHighlights: visible product highlights such as warranty, material, RAM/storage, fit, features, delivery, return policy, etc.
 - bestFor: likely user types or use cases based only on visible content.
 - pros: positive points clearly supported by visible content.
-- cons: cautious limitations or missing-information concerns. Do not invent defects.
+- cons: only mention limitations clearly visible in the content OR missing/unclear important information. Do not claim a product lacks a feature unless the page explicitly says so. Prefer wording like "Warranty information was not clearly visible" instead of "No warranty".
 - buyingRecommendation: one short practical recommendation.
 - dealQuality:
   - EXCELLENT only if strong visible discount + offers + good rating are present.
