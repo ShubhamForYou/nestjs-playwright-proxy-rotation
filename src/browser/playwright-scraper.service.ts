@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { chromium, type Browser, type BrowserContext } from 'playwright';
+import { AmazonPagePreparerService } from './page-preparers/amazon-page-preparer.service';
 import { ProxyPoolService } from '../proxy/proxy-pool.service';
 
 @Injectable()
@@ -17,6 +18,7 @@ export class PlaywrightScraperService {
   constructor(
     private readonly configService: ConfigService,
     private readonly proxyPoolService: ProxyPoolService,
+    private readonly amazonPagePreparerService: AmazonPagePreparerService,
   ) {
     this.maxRetries = Number(
       this.configService.get<string>('SCRAPE_MAX_RETRIES', '3'),
@@ -110,7 +112,10 @@ export class PlaywrightScraperService {
         timeout: 45000,
       });
 
-      await page.waitForTimeout(2500);
+      await this.amazonPagePreparerService.prepare(page);
+
+      const pageTitle = await page.title();
+      this.logger.log(`Loaded page title: ${pageTitle}`);
 
       const html = await page.content();
 
@@ -133,7 +138,9 @@ export class PlaywrightScraperService {
       } catch (closeError) {
         this.logger.warn(
           `Failed to close Playwright resources: ${
-            closeError instanceof Error ? closeError.message : String(closeError)
+            closeError instanceof Error
+              ? closeError.message
+              : String(closeError)
           }`,
         );
       }

@@ -1,10 +1,22 @@
 import { z } from 'zod';
 
-const GeneralOfferSchema = z.object({
+const GeneralOfferObjectSchema = z.object({
   title: z.string(),
   description: z.string().nullable().default(null),
   type: z.string().nullable().default(null),
 });
+
+const GeneralOfferSchema = z.preprocess((value) => {
+  if (typeof value === 'string') {
+    return {
+      title: value,
+      description: null,
+      type: 'GENERAL',
+    };
+  }
+
+  return value;
+}, GeneralOfferObjectSchema);
 
 export const ProductExtractionSchema = z.object({
   platform: z.enum(['AMAZON', 'FLIPKART', 'MEESHO']),
@@ -51,6 +63,26 @@ export const ProductExtractionSchema = z.object({
   seller: z.object({
     name: z.string().nullable().default(null),
     rating: z.string().nullable().default(null),
+  }),
+
+  insights: z.object({
+    summary: z.string().nullable().default(null),
+
+    keyHighlights: z.array(z.string()).default([]),
+
+    bestFor: z.array(z.string()).default([]),
+
+    pros: z.array(z.string()).default([]),
+
+    cons: z.array(z.string()).default([]),
+
+    buyingRecommendation: z.string().nullable().default(null),
+
+    dealQuality: z
+      .enum(['POOR', 'FAIR', 'GOOD', 'EXCELLENT', 'UNKNOWN'])
+      .default('UNKNOWN'),
+
+    extractedSignals: z.array(z.string()).default([]),
   }),
 
   metadata: z.object({
