@@ -1,0 +1,63 @@
+import { z } from 'zod';
+
+const GeneralOfferSchema = z.object({
+  title: z.string(),
+  description: z.string().nullable().default(null),
+  type: z.string().nullable().default(null),
+});
+
+export const ProductExtractionSchema = z.object({
+  platform: z.enum(['AMAZON', 'FLIPKART', 'MEESHO']),
+  url: z.string().url(),
+
+  product: z.object({
+    title: z.string(),
+    brand: z.string().nullable().default(null),
+    description: z.string().nullable().default(null),
+    category: z.string().nullable().default(null),
+    images: z.array(z.string()).default([]),
+    specifications: z.record(z.string(), z.string()).default({}),
+  }),
+
+  pricing: z.object({
+    currentPriceText: z.string().nullable().default(null),
+    currentPrice: z.number().nullable().default(null),
+    originalPriceText: z.string().nullable().default(null),
+    originalPrice: z.number().nullable().default(null),
+    discountText: z.string().nullable().default(null),
+  }),
+
+  rating: z.object({
+    ratingText: z.string().nullable().default(null),
+    ratingValue: z.number().nullable().default(null),
+    totalRatingsText: z.string().nullable().default(null),
+    totalReviewsText: z.string().nullable().default(null),
+  }),
+
+  offers: z.object({
+    coupons: z.array(z.string()).default([]),
+    bankOffers: z.array(z.string()).default([]),
+    exchangeOffers: z.array(z.string()).default([]),
+    noCostEmiOffers: z.array(z.string()).default([]),
+    generalOffers: z.array(GeneralOfferSchema).default([]),
+  }),
+
+  availability: z.object({
+    inStock: z.boolean().nullable().default(null),
+    availabilityText: z.string().nullable().default(null),
+    deliveryText: z.string().nullable().default(null),
+  }),
+
+  seller: z.object({
+    name: z.string().nullable().default(null),
+    rating: z.string().nullable().default(null),
+  }),
+
+  metadata: z.object({
+    extractedAt: z.string(),
+    source: z.literal('PLAYWRIGHT_LLM'),
+    confidence: z.enum(['LOW', 'MEDIUM', 'HIGH']).default('MEDIUM'),
+  }),
+});
+
+export type ProductExtraction = z.infer<typeof ProductExtractionSchema>;
