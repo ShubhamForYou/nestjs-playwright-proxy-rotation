@@ -6,8 +6,10 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { chromium, type Browser, type BrowserContext } from 'playwright';
-import { AmazonPagePreparerService } from './page-preparers/amazon-page-preparer.service';
 import { ProxyPoolService } from '../proxy/proxy-pool.service';
+import { Platform } from '../utils/detect-platform';
+import { AmazonPagePreparerService } from './page-preparers/amazon-page-preparer.service';
+import { FlipkartPagePreparerService } from './page-preparers/flipkart-page-preparer.service';
 
 @Injectable()
 export class PlaywrightScraperService {
@@ -19,6 +21,7 @@ export class PlaywrightScraperService {
     private readonly configService: ConfigService,
     private readonly proxyPoolService: ProxyPoolService,
     private readonly amazonPagePreparerService: AmazonPagePreparerService,
+    private readonly flipkartPagePreparerService: FlipkartPagePreparerService,
   ) {
     this.maxRetries = Number(
       this.configService.get<string>('SCRAPE_MAX_RETRIES', '3'),
@@ -28,7 +31,10 @@ export class PlaywrightScraperService {
       this.configService.get<string>('PLAYWRIGHT_HEADLESS', 'true') === 'true';
   }
 
-  async getHtml(url: string): Promise<string> {
+  async getHtml(
+    url: string,
+    platform: Exclude<Platform, 'UNKNOWN'>,
+  ): Promise<string> {
     let lastError: unknown = null;
 
     for (let attempt = 1; attempt <= this.maxRetries; attempt++) {
@@ -36,12 +42,12 @@ export class PlaywrightScraperService {
 
       try {
         this.logger.log(
-          `Scrape attempt ${attempt}/${this.maxRetries}. Mode: ${
+          `Scrape attempt ${attempt}/${this.maxRetries}. Platform: ${platform}. Mode: ${
             proxyUrl ? 'proxy' : 'direct'
           }`,
         );
 
-        const html = await this.scrapeWithPlaywright(url, proxyUrl);
+        const html = await this.scrapeWithPlaywright(url, platform, proxyUrl);
 
         if (!html || html.trim().length < 500) {
           throw new BadGatewayException(
@@ -74,6 +80,7 @@ export class PlaywrightScraperService {
 
   private async scrapeWithPlaywright(
     url: string,
+    platform: Exclude<Platform, 'UNKNOWN'>,
     proxyUrl: string | null,
   ): Promise<string> {
     let browser: Browser | null = null;
@@ -112,14 +119,25 @@ export class PlaywrightScraperService {
         timeout: 45000,
       });
 
-      await this.amazonPagePreparerService.prepare(page);
+      if (platform === 'AMAZON') {
+        await this.amazonPagePreparerService.prepare(page);
+      }
+
+      if (platform === 'FLIPKART') {
+        await this.flipkartPagePreparerService.prepare(page);
+      }
+
+      if (platform === 'MEESHO') {
+        await page.waitForTimeout(3000);
+        await page.mouse.wheel(0, 1200);
+        await page.waitForTimeout(1000);
+        await page.mouse.wheel(0, -1200);
+      }
 
       const pageTitle = await page.title();
       this.logger.log(`Loaded page title: ${pageTitle}`);
 
-      const html = await page.content();
-
-      return html;
+      return await page.content();
     } catch (error) {
       throw new BadGatewayException(
         `Playwright failed to load page: ${
@@ -138,9 +156,7 @@ export class PlaywrightScraperService {
       } catch (closeError) {
         this.logger.warn(
           `Failed to close Playwright resources: ${
-            closeError instanceof Error
-              ? closeError.message
-              : String(closeError)
+            closeError instanceof Error ? closeError.message : String(closeError)
           }`,
         );
       }

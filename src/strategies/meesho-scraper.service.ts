@@ -25,7 +25,7 @@ export class MeeshoScraperService implements ScraperStrategy {
 
   async scrape(url: string): Promise<ProductExtraction> {
     try {
-      const html = await this.playwrightScraperService.getHtml(url);
+      const html = await this.playwrightScraperService.getHtml(url, this.platform);
       const cleanedContent = this.contentCleanerService.clean(html);
 
       const extractedJson =
