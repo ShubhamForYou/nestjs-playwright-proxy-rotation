@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
+import { StrategiesModule } from '../strategies/strategies.module';
 import { ScrapeController } from './scrape.controller';
 import { ScrapeService } from './scrape.service';
 
 @Module({
+  imports: [StrategiesModule],
   controllers: [ScrapeController],
-  providers: [ScrapeService]
+  providers: [ScrapeService],
 })
 export class ScrapeModule {}
