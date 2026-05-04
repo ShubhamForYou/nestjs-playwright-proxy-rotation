@@ -1,5 +1,24 @@
 import { z } from 'zod';
 
+const StringFromValueSchema = z.preprocess((value) => {
+  if (typeof value === 'string') {
+    return value;
+  }
+
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+
+    const title = typeof record.title === 'string' ? record.title : '';
+    const description =
+      typeof record.description === 'string' ? record.description : '';
+    const type = typeof record.type === 'string' ? record.type : '';
+
+    return [title, description, type].filter(Boolean).join(' - ');
+  }
+
+  return value;
+}, z.string());
+
 const GeneralOfferObjectSchema = z.object({
   title: z.string(),
   description: z.string().nullable().default(null),
@@ -47,10 +66,10 @@ export const ProductExtractionSchema = z.object({
   }),
 
   offers: z.object({
-    coupons: z.array(z.string()).default([]),
-    bankOffers: z.array(z.string()).default([]),
-    exchangeOffers: z.array(z.string()).default([]),
-    noCostEmiOffers: z.array(z.string()).default([]),
+    coupons: z.array(StringFromValueSchema).default([]),
+    bankOffers: z.array(StringFromValueSchema).default([]),
+    exchangeOffers: z.array(StringFromValueSchema).default([]),
+    noCostEmiOffers: z.array(StringFromValueSchema).default([]),
     generalOffers: z.array(GeneralOfferSchema).default([]),
   }),
 
@@ -67,21 +86,14 @@ export const ProductExtractionSchema = z.object({
 
   insights: z.object({
     summary: z.string().nullable().default(null),
-
     keyHighlights: z.array(z.string()).default([]),
-
     bestFor: z.array(z.string()).default([]),
-
     pros: z.array(z.string()).default([]),
-
     cons: z.array(z.string()).default([]),
-
     buyingRecommendation: z.string().nullable().default(null),
-
     dealQuality: z
       .enum(['POOR', 'FAIR', 'GOOD', 'EXCELLENT', 'UNKNOWN'])
       .default('UNKNOWN'),
-
     extractedSignals: z.array(z.string()).default([]),
   }),
 
