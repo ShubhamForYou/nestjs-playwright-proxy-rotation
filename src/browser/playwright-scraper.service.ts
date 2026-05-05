@@ -10,6 +10,7 @@ import { ProxyPoolService } from '../proxy/proxy-pool.service';
 import { Platform } from '../utils/detect-platform';
 import { AmazonPagePreparerService } from './page-preparers/amazon-page-preparer.service';
 import { FlipkartPagePreparerService } from './page-preparers/flipkart-page-preparer.service';
+import { MeeshoPagePreparerService } from './page-preparers/meesho-page-preparer.service';
 
 @Injectable()
 export class PlaywrightScraperService {
@@ -22,6 +23,7 @@ export class PlaywrightScraperService {
     private readonly proxyPoolService: ProxyPoolService,
     private readonly amazonPagePreparerService: AmazonPagePreparerService,
     private readonly flipkartPagePreparerService: FlipkartPagePreparerService,
+    private readonly meeshoPagePreparerService: MeeshoPagePreparerService,
   ) {
     this.maxRetries = Number(
       this.configService.get<string>('SCRAPE_MAX_RETRIES', '3'),
@@ -128,10 +130,7 @@ export class PlaywrightScraperService {
       }
 
       if (platform === 'MEESHO') {
-        await page.waitForTimeout(3000);
-        await page.mouse.wheel(0, 1200);
-        await page.waitForTimeout(1000);
-        await page.mouse.wheel(0, -1200);
+        await this.meeshoPagePreparerService.prepare(page);
       }
 
       const pageTitle = await page.title();
@@ -156,7 +155,9 @@ export class PlaywrightScraperService {
       } catch (closeError) {
         this.logger.warn(
           `Failed to close Playwright resources: ${
-            closeError instanceof Error ? closeError.message : String(closeError)
+            closeError instanceof Error
+              ? closeError.message
+              : String(closeError)
           }`,
         );
       }

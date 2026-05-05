@@ -81,7 +81,17 @@ export const ProductExtractionSchema = z.object({
 
   seller: z.object({
     name: z.string().nullable().default(null),
-    rating: z.string().nullable().default(null),
+    rating: z.preprocess((value) => {
+      if (value === null || value === undefined) {
+        return null;
+      }
+
+      if (typeof value === 'number') {
+        return String(value);
+      }
+
+      return value;
+    }, z.string().nullable().default(null)),
   }),
 
   insights: z.object({
